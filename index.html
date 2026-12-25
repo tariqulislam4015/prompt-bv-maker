@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt BV ফাইল মেকার</title>
+<meta name="claude:search" content="Class 5 থেকে 9/10 পর্যন্ত বিষয় অনুযায়ী Same ও Similar প্রম্পট গুছিয়ে রাখার টুল। লেখা পেস্ট বা ফাইল আপলোড করলে দুই বাক্সে ভাগ হয়, কপি ও .txt ডাউনলোড করা যায়। Prompt file maker.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f1;--card:#fff;--ink:#17252a;--mute:#5a6b70;--line:#c9d4d3;--same:#0f766e;--sim:#5b3fb0;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10191c;--card:#19262a;--ink:#e7efee;--mute:#9db0b3;--line:#34474c;--same:#4fd1c1;--sim:#b9a4ff;--on:#10191c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10191c;--card:#19262a;--ink:#e7efee;--mute:#9db0b3;--line:#34474c;--same:#4fd1c1;--sim:#b9a4ff;--on:#10191c;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:1.8rem}
+p{color:var(--mute);margin:4px 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.row>*{flex:1 1 240px;min-width:0}
+label{display:block;font-weight:500}
+select,textarea,input[type=file]{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{min-height:110px;resize:vertical}
+.box{border-top:5px solid var(--c);background:var(--card);border-radius:8px;padding:12px}
+.box textarea{min-height:260px;margin:6px 0 10px}
+button{font:inherit;font-weight:700;border:2px solid var(--c,var(--ink));background:transparent;color:var(--c,var(--ink));border-radius:8px;padding:8px 16px;cursor:pointer}
+button.fill{background:var(--c,var(--ink));color:var(--on)}
+:focus-visible{outline:3px solid var(--sim);outline-offset:2px}
+#dl{width:100%;padding:14px;font-size:1.1rem}
+#name{overflow-wrap:anywhere}
+#msg{min-height:1.6em;color:var(--ink);font-weight:500;text-align:center}
+body{background:linear-gradient(180deg,color-mix(in srgb,#7c3aed 14%,var(--bg)),var(--bg) 320px) no-repeat var(--bg)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:18px}
+header img{background:#fff;border-radius:14px;padding:8px 14px;width:240px;max-width:100%}
+header p{margin:0}
+h1{font-size:1.5rem}
+.panel,.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.box{border-top:5px solid var(--c);margin:0}
+.panel .row:last-child{margin-bottom:0}
+.panel>label{font-weight:700}
+h2{font-size:1.1rem;margin:0 0 10px}
+button{border-radius:10px;transition:filter .15s}
+button:hover{filter:brightness(1.12)}
+.fill{--c:#5b3fd0}
+button.fill{background:linear-gradient(90deg,#2563eb,#9333ea);border-color:transparent;color:#fff}
+#name{display:inline-block;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:2px 10px}
+</style>
+</head>
+<body>
+<main>
+<header><img src="data:image/png;base64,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" alt="AI Teacher"><div><h1>Prompt BV ফাইল মেকার</h1><p>Class ও Subject বেছে নিন, প্রম্পট দিন, তারপর কপি বা ডাউনলোড করুন।</p></div></header>
+<div class="panel"><h2>১. Class ও Subject</h2><div class="row">
+<label>Class<select id="cls"></select></label>
+<label>Subject<select id="sub"></select></label>
+</div></div>
+<div class="panel"><h2>২. প্রম্পট দিন</h2>
+<label for="src">দুই প্রম্পট একসাথে পেস্ট করুন</label>
+<textarea id="src" placeholder="Same:
+প্রথম প্রম্পট...
+
+Similar:
+দ্বিতীয় প্রম্পট..."></textarea>
+<div class="row" style="margin-top:8px">
+<label>অথবা text ফাইল দিন<input type="file" id="file" accept=".txt,.text,.md,text/plain"></label>
+<div style="align-self:end"><button id="split" class="fill">দুই বাক্সে ভাগ করুন</button></div>
+</div></div>
+<div class="row">
+<section class="box" style="--c:var(--same)"><label for="same">Same প্রম্পট</label><textarea id="same"></textarea><button data-copy="same">Same কপি করুন</button></section>
+<section class="box" style="--c:var(--sim)"><label for="similar">Similar প্রম্পট</label><textarea id="similar"></textarea><button data-copy="similar">Similar কপি করুন</button></section>
+</div>
+<p>ফাইলের নাম: <b id="name"></b></p>
+<div class="row"><button id="all">দুটো একসাথে কপি করুন</button><button id="clear">এই বিষয়ের লেখা মুছুন</button></div>
+<button id="dl" class="fill">.txt ডাউনলোড করুন</button>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rel=["Islam and Moral Education","Hindu Religion and Moral Education","Buddhist Religion Studies","Christian Religion Studies"];
+const junior=["Bangla","Bangla 1st Paper","Bangla 2nd Paper","English","English 1st Paper","English 2nd Paper","Mathematics","Science","BGS","ICT",...rel,"Agriculture Studies","Home Science","Work and Life Oriented Education","Physical Education and Health","Arts and Crafts"];
+const data={"Class 5":["Bangla","English","Mathematics","Science","BGS",...rel],"Class 6":junior,"Class 7":junior,"Class 8":junior,
+"Class 9-10":["Accounting","Agriculture Studies","BGS","Bangla","Bangla 1st Paper","Bangla 2nd Paper","Biology",rel[2],"Business Entrepreneurship","Chemistry",rel[3],"Civics and Citizenship","Economics","English","English 1st Paper","English 2nd Paper","Finance and Banking","Geography and Environment","Higher Mathematics",rel[1],"History of Bangladesh and World Civilization","Home Science","ICT",rel[0],"Mathematics","Physics","Science","Physical Education and Health","Career Education"]};
+const old={"BGS":"Bangladesh and Global Studies","Buddhist Religion Studies":"Buddhist Religion and Moral Education","Christian Religion Studies":"Christian Religion and Moral Education"};
+const mem={};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))||mem[k]}catch(e){return mem[k]}},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fill=(el,list)=>el.replaceChildren(...list.map(x=>new Option(x)));
+const key=()=>"bv:"+$("cls").value+":"+$("sub").value;
+const fileName=()=>`${$("cls").value} ${$("sub").value} Prompt BV.txt`;
+const say=t=>$("msg").textContent=t;
+function load(){const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
+const save=()=>store.set(key(),{a:$("same").value,b:$("similar").value});
+function split(){
+  const out={same:[],similar:[]};let cur="same",found=false;
+  for(const line of $("src").value.split(/\r?\n/)){
+    const m=line.match(/^\s*[#*=\-\[(]*\s*(same|similar)(?:\s+prompt)?\s*[\])*=\-#]*\s*(?:[:：]\**\s*(.*))?$/i);
+    if(m){cur=m[1].toLowerCase();found=true;if(m[2])out[cur].push(m[2]);}
+    else if(!found&&/^\s*(-{3,}|={3,})\s*$/.test(line)){cur="similar";found=true}
+    else out[cur].push(line);
+  }
+  if(!$("src").value.trim())return say("আগে লেখা পেস্ট করুন বা ফাইল দিন।");
+  $("same").value=out.same.join("\n").trim();$("similar").value=out.similar.join("\n").trim();save();
+  say(found?"দুই বাক্সে ভাগ হয়েছে।":"Same বা Similar শিরোনাম পাওয়া যায়নি, তাই সব লেখা Same বাক্সে রাখা হয়েছে।");
+}
+const combined=()=>`=== SAME ===\n${$("same").value.trim()}\n\n=== SIMILAR ===\n${$("similar").value.trim()}\n`;
+async function copy(t){
+  if(!t.trim())return say("কপি করার মতো লেখা নেই।");
+  try{await navigator.clipboard.writeText(t)}catch(e){
+    const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();
+    const ok=document.execCommand("copy");a.remove();
+    if(!ok)return say("কপি হয়নি। লেখা সিলেক্ট করে নিজে কপি করুন।");
+  }
+  say("কপি হয়েছে।");
+}
+fill($("cls"),Object.keys(data));fill($("sub"),data["Class 5"]);load();
+$("cls").onchange=()=>{fill($("sub"),data[$("cls").value]);load()};
+$("sub").onchange=load;
+$("same").oninput=$("similar").oninput=save;
+$("split").onclick=split;
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$("src").value=await f.text();split()}catch(x){say("ফাইলটি পড়া যায়নি।")}};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copy($(b.dataset.copy).value));
+$("all").onclick=()=>copy($("same").value.trim()||$("similar").value.trim()?combined():"");
+$("clear").onclick=()=>{$("same").value=$("similar").value=$("src").value="";save();say("মুছে ফেলা হয়েছে।")};
+let downloads=null;
+const ready=window.claude?.use?window.claude.use("downloads").then(d=>downloads=d):null;
+$("dl").onclick=async()=>{
+  if(!$("same").value.trim()&&!$("similar").value.trim())return say("আগে অন্তত একটি প্রম্পট দিন।");
+  const filename=fileName(),data=combined();
+  try{
+    if(ready){await ready;if(!downloads)return say("এখানে ডাউনলোড চালু নেই। কপি বোতাম ব্যবহার করুন।");await downloads.save({filename,data})}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));a.download=filename;a.click();URL.revokeObjectURL(a.href)}
+    say("ডাউনলোড হয়েছে: "+filename);
+  }catch(e){say("ডাউনলোড সম্পন্ন হয়নি। আবার চেষ্টা করুন।")}
+};
+</script>
+</body>
+</html>
