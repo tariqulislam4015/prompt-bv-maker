@@ -76,6 +76,10 @@ Similar:
 <label>ভাষা<select id="lang"><option value="Bangla">বাংলা</option><option value="English">English</option></select></label>
 </div>
 <label>বাড়তি নির্দেশনা (ঐচ্ছিক)<textarea id="extra" style="min-height:60px" placeholder="যেমন: সৃজনশীল প্রশ্নের ধরন বজায় রাখবে"></textarea></label>
+<label>Gemini API key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio থেকে নিন</a>)<input id="gkey" type="password" autocomplete="off" style="width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></label>
+<p><button id="auto" class="fill" style="width:100%;margin-top:10px">⚡ Auto প্রম্পট বানান</button></p>
+<label>ফলাফল<textarea id="out" style="min-height:200px"></textarea></label>
+<p><button id="copyout">ফলাফল কপি করুন</button></p>
 <div class="row">
 <a class="ai" style="background:#0f766e" data-url="https://chatgpt.com/" data-q="q">Prompt with ChatGPT</a>
 <a class="ai" style="background:#b45336" data-url="https://claude.ai/new" data-q="q">Prompt with Claude</a>
@@ -99,7 +103,7 @@ const fill=(el,list)=>el.replaceChildren(...list.map(x=>new Option(x)));
 const key=()=>"bv:"+$("cls").value+":"+$("sub").value;
 const fileName=()=>`${$("cls").value} ${$("sub").value} Prompt BV.txt`;
 const say=t=>$("msg").textContent=t;
-function load(){const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
+function load(){if($("out"))$("out").value="";const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
 const save=()=>store.set(key(),{a:$("same").value,b:$("similar").value});
 function split(){
   const out={same:[],similar:[]};let cur="same",found=false;
@@ -149,6 +153,22 @@ document.querySelectorAll(".ai").forEach(a=>{
     copy(t).then(()=>{if($("msg").textContent==="কপি হয়েছে।")say("নির্দেশনা কপি হয়েছে। চ্যাট বক্স খালি থাকলে Ctrl+V দিয়ে পেস্ট করুন।")});
   };
 });
+$("gkey").value=store.get("bv:gkey")||"";
+$("gkey").onchange=()=>store.set("bv:gkey",$("gkey").value.trim());
+$("copyout").onclick=()=>copy($("out").value);
+$("auto").onclick=async()=>{
+  const k=$("gkey").value.trim();
+  if(!k)return say("আগে Gemini API key দিন।");
+  store.set("bv:gkey",k);$("auto").disabled=true;$("out").value="";say("প্রম্পট তৈরি হচ্ছে...");
+  try{
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({contents:[{parts:[{text:meta()}]}]})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error?.message||r.status);
+    $("out").value=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("");
+    say($("out").value?"প্রম্পট তৈরি হয়েছে।":"কোনো উত্তর আসেনি। আবার চেষ্টা করুন।");
+  }catch(e){say("তৈরি হয়নি: "+e.message)}
+  $("auto").disabled=false;
+};
 let downloads=null;
 const ready=window.claude?.use?window.claude.use("downloads").then(d=>downloads=d):null;
 $("dl").onclick=async()=>{
