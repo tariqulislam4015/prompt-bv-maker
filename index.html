@@ -70,21 +70,24 @@ Similar:
 <section class="box" style="--c:var(--sim)"><label for="similar">Similar প্রম্পট</label><textarea id="similar"></textarea><button data-copy="similar">Similar কপি করুন</button></section>
 </div>
 <div class="panel" style="margin-top:14px"><h2>৩. AI দিয়ে প্রম্পট বানান</h2>
+<div class="row"><label>Class<select id="gcls"></select></label><label>Subject<select id="gsub"></select></label></div>
 <div class="row">
 <label>কী চান<select id="goal"><option value="better">আরো ভালো মানের প্রম্পট</option><option value="parallel">সমমানের parallel প্রম্পট</option></select></label>
 <label>কোন প্রম্পট<select id="which"><option value="both">Same ও Similar দুটোই</option><option value="same">শুধু Same</option><option value="similar">শুধু Similar</option></select></label>
 <label>ভাষা<select id="lang"><option value="Bangla">বাংলা</option><option value="English">English</option></select></label>
 </div>
-<label>বাড়তি নির্দেশনা (ঐচ্ছিক)<textarea id="extra" style="min-height:60px" placeholder="যেমন: সৃজনশীল প্রশ্নের ধরন বজায় রাখবে"></textarea></label>
-<label>Gemini API key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio থেকে নিন</a>)<input id="gkey" type="password" autocomplete="off" style="width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></label>
-<p><button id="auto" class="fill" style="width:100%;margin-top:10px">⚡ Auto প্রম্পট বানান</button></p>
-<label>ফলাফল<textarea id="out" style="min-height:200px"></textarea></label>
-<p><button id="copyout">ফলাফল কপি করুন</button></p>
+<label>বাড়তি নির্দেশনা (ঐচ্ছিক)<textarea id="extra" style="min-height:60px"></textarea></label>
+<details style="margin:10px 0"><summary><b>API key সেটিং (একবার দিলেই হবে)</b></summary><div id="keys"></div></details>
 <div class="row">
-<a class="ai" style="background:#0f766e" data-url="https://chatgpt.com/" data-q="q">Prompt with ChatGPT</a>
-<a class="ai" style="background:#b45336" data-url="https://claude.ai/new" data-q="q">Prompt with Claude</a>
-<a class="ai" style="background:#1d4ed8" data-url="https://aistudio.google.com/prompts/new_chat" data-q="prompt">Prompt with AI Studio</a>
-</div></div>
+<button class="fill gen" data-ai="gpt" style="background:#0f766e">Prompt with ChatGPT</button>
+<button class="fill gen" data-ai="claude" style="background:#b45336">Prompt with Claude</button>
+<button class="fill gen" data-ai="gemini" style="background:#1d4ed8">Prompt with AI Studio</button>
+</div>
+<p id="status" role="status" style="color:var(--ink)"></p>
+<p><b id="by">তৈরি প্রম্পট এখানে আসবে</b></p>
+<textarea id="out" style="min-height:240px"></textarea>
+<p><button id="copyout">ফলাফল কপি করুন</button></p>
+</div>
 <p>ফাইলের নাম: <b id="name"></b></p>
 <div class="row"><button id="all">দুটো একসাথে কপি করুন</button><button id="clear">এই বিষয়ের লেখা মুছুন</button></div>
 <button id="dl" class="fill">.txt ডাউনলোড করুন</button>
@@ -103,7 +106,7 @@ const fill=(el,list)=>el.replaceChildren(...list.map(x=>new Option(x)));
 const key=()=>"bv:"+$("cls").value+":"+$("sub").value;
 const fileName=()=>`${$("cls").value} ${$("sub").value} Prompt BV.txt`;
 const say=t=>$("msg").textContent=t;
-function load(){if($("out"))$("out").value="";const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
+function load(){if($("gcls")){fill($("gcls"),Object.keys(data));$("gcls").value=$("cls").value;fill($("gsub"),data[$("cls").value]);$("gsub").value=$("sub").value}const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
 const save=()=>store.set(key(),{a:$("same").value,b:$("similar").value});
 function split(){
   const out={same:[],similar:[]};let cur="same",found=false;
@@ -137,7 +140,7 @@ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copy($(b.datas
 $("all").onclick=()=>copy($("same").value.trim()||$("similar").value.trim()?combined():"");
 $("clear").onclick=()=>{$("same").value=$("similar").value=$("src").value="";save();say("মুছে ফেলা হয়েছে।")};
 function meta(){
-  const c=$("cls").value,j=$("sub").value,w=$("which").value;
+  const c=$("gcls").value,j=$("gsub").value,w=$("which").value;
   const parts=[["same","SAME"],["similar","SIMILAR"]].filter(([id])=>w==="both"||w===id);
   const goal=$("goal").value==="better"
     ?"Rewrite each prompt so it is clearly better: state the role, context, task, rules, output format and a quality checklist. Keep the original intent."
@@ -145,30 +148,43 @@ function meta(){
   const src=parts.map(([id,t])=>`=== ${t} ===\n${$(id).value.trim()||`(empty: write a new ${t} prompt. SAME reproduces a source question set exactly in type and pattern; SIMILAR creates new questions of the same type and difficulty.)`}`).join("\n\n");
   return `You are an expert prompt engineer for the Bangladesh NCTB curriculum (Bangla Version).\nClass: ${c}\nSubject: ${j}\n\nTask: ${goal}\nThe prompts must produce output in ${$("lang").value}. Follow NCTB syllabus and terminology for this class and subject.\n${$("extra").value.trim()?"Extra instructions: "+$("extra").value.trim()+"\n":""}Return only the finished prompt(s), keeping the === SAME === / === SIMILAR === headings.\n\n${src}`;
 }
-document.querySelectorAll(".ai").forEach(a=>{
-  a.href=a.dataset.url;a.target="_blank";a.rel="noopener";
-  a.onclick=()=>{
-    const t=meta(),q=encodeURIComponent(t);
-    a.href=q.length<6000?`${a.dataset.url}?${a.dataset.q}=${q}`:a.dataset.url;
-    copy(t).then(()=>{if($("msg").textContent==="কপি হয়েছে।")say("নির্দেশনা কপি হয়েছে। চ্যাট বক্স খালি থাকলে Ctrl+V দিয়ে পেস্ট করুন।")});
-  };
-});
-$("gkey").value=store.get("bv:gkey")||"";
-$("gkey").onchange=()=>store.set("bv:gkey",$("gkey").value.trim());
+const AI={
+ gpt:{name:"ChatGPT",model:"gpt-6.2-sol",keys:"https://platform.openai.com/api-keys",
+  url:()=>"https://api.openai.com/v1/chat/completions",head:k=>({Authorization:"Bearer "+k}),
+  body:(m,t)=>({model:m,messages:[{role:"user",content:t}]}),text:d=>d.choices?.[0]?.message?.content},
+ claude:{name:"Claude",model:"claude-sonnet-5-6",keys:"https://platform.claude.com/settings/keys",
+  url:()=>"https://api.anthropic.com/v1/messages",head:k=>({"x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"}),
+  body:(m,t)=>({model:m,max_tokens:8000,messages:[{role:"user",content:t}]}),text:d=>d.content?.filter(x=>x.type==="text").map(x=>x.text).join("")},
+ gemini:{name:"AI Studio",model:"gemini-3.8-flash",keys:"https://aistudio.google.com/apikey",
+  url:m=>`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,head:k=>({"x-goog-api-key":k}),
+  body:(m,t)=>({contents:[{parts:[{text:t}]}]}),text:d=>d.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")}
+};
+for(const [id,a] of Object.entries(AI)){
+  const row=document.createElement("div");row.className="row";
+  row.innerHTML=`<label>${a.name} API key (<a href="${a.keys}" target="_blank" rel="noopener">key নিন</a>)<input type="password" id="k-${id}" autocomplete="off"></label><label>Model<input id="m-${id}"></label>`;
+  $("keys").append(row);
+  for(const [el,sk,def] of [[$("k-"+id),"bv:k:"+id,id==="gemini"?store.get("bv:gkey")||"":""],[$("m-"+id),"bv:m:"+id,a.model]]){
+    el.style.cssText="width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)";
+    el.value=store.get(sk)||def;el.onchange=()=>store.set(sk,el.value.trim());
+  }
+}
+const status=t=>$("status").textContent=t;
+$("gcls").onchange=()=>fill($("gsub"),data[$("gcls").value]);
 $("copyout").onclick=()=>copy($("out").value);
-$("auto").onclick=async()=>{
-  const k=$("gkey").value.trim();
-  if(!k)return say("আগে Gemini API key দিন।");
-  store.set("bv:gkey",k);$("auto").disabled=true;$("out").value="";say("প্রম্পট তৈরি হচ্ছে...");
+document.querySelectorAll(".gen").forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.ai,a=AI[id],k=$("k-"+id).value.trim(),m=$("m-"+id).value.trim()||a.model;
+  if(!k){document.querySelector("details").open=true;$("k-"+id).focus();return status(a.name+" এর API key দিন।")}
+  const btns=document.querySelectorAll(".gen");btns.forEach(x=>x.disabled=true);
+  $("out").value="";$("by").textContent="তৈরি হচ্ছে...";status(a.name+" কাজ করছে, একটু অপেক্ষা করুন...");
   try{
-    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({contents:[{parts:[{text:meta()}]}]})});
+    const r=await fetch(a.url(m),{method:"POST",headers:{"Content-Type":"application/json",...a.head(k)},body:JSON.stringify(a.body(m,meta()))});
     const d=await r.json();
     if(!r.ok)throw new Error(d.error?.message||r.status);
-    $("out").value=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("");
-    say($("out").value?"প্রম্পট তৈরি হয়েছে।":"কোনো উত্তর আসেনি। আবার চেষ্টা করুন।");
-  }catch(e){say("তৈরি হয়নি: "+e.message)}
-  $("auto").disabled=false;
-};
+    const out=a.text(d);if(!out)throw new Error("কোনো উত্তর আসেনি");
+    $("out").value=out;$("by").textContent=`Prompted by ${a.name} (${m})`;status("প্রম্পট তৈরি হয়েছে।");
+  }catch(e){$("by").textContent="তৈরি হয়নি";status("সমস্যা: "+e.message)}
+  btns.forEach(x=>x.disabled=false);
+});
 let downloads=null;
 const ready=window.claude?.use?window.claude.use("downloads").then(d=>downloads=d):null;
 $("dl").onclick=async()=>{
