@@ -69,11 +69,17 @@ Similar:
 <section class="box" style="--c:var(--same)"><label for="same">Same প্রম্পট</label><textarea id="same"></textarea><button data-copy="same">Same কপি করুন</button></section>
 <section class="box" style="--c:var(--sim)"><label for="similar">Similar প্রম্পট</label><textarea id="similar"></textarea><button data-copy="similar">Similar কপি করুন</button></section>
 </div>
+<div class="panel" style="margin-top:14px"><h2>প্রশ্নের অংশ অনুযায়ী</h2><p>## MCQ, ## ক, ## খ, ## গ-ঘ, ## SAQ শিরোনাম থাকলে লেখা নিজে থেকেই ভাগ হবে। বাক্সে সরাসরিও লিখতে পারেন।</p><div id="parts" class="row"></div></div>
+<div style="margin-top:14px"><p>ফাইলের নাম: <b id="name"></b></p>
+<div class="row"><button id="all">দুটো একসাথে কপি করুন</button><button id="clear">এই বিষয়ের লেখা মুছুন</button></div>
+<button id="dl" class="fill">.txt ডাউনলোড করুন</button>
+</div>
 <div class="panel" style="margin-top:14px"><h2>৩. AI দিয়ে প্রম্পট বানান</h2>
 <div class="row"><label>Class<select id="gcls"></select></label><label>Subject<select id="gsub"></select></label></div>
 <div class="row">
 <label>কী চান<select id="goal"><option value="better">আরো ভালো মানের প্রম্পট</option><option value="parallel">সমমানের parallel প্রম্পট</option></select></label>
 <label>কোন প্রম্পট<select id="which"><option value="both">Same ও Similar দুটোই</option><option value="same">শুধু Same</option><option value="similar">শুধু Similar</option></select></label>
+<label>কোন অংশ<select id="part"><option value="all">সব অংশ</option></select></label>
 <label>ভাষা<select id="lang"><option value="Bangla">বাংলা</option><option value="English">English</option></select></label>
 </div>
 <label>বাড়তি নির্দেশনা (ঐচ্ছিক)<textarea id="extra" style="min-height:60px"></textarea></label>
@@ -85,20 +91,27 @@ Similar:
 </div>
 <p id="status" role="status" style="color:var(--ink)"></p>
 <p><b id="by">তৈরি প্রম্পট এখানে আসবে</b></p>
-<textarea id="out" style="min-height:240px"></textarea>
-<p><button id="copyout">ফলাফল কপি করুন</button></p>
+<div class="row">
+<section class="box" style="--c:var(--same)"><label for="outA">Same (তৈরি প্রম্পট)</label><textarea id="outA"></textarea><button data-copy="outA">Same কপি করুন</button> <button data-re="outA">↻ আরো ভালো করে</button></section>
+<section class="box" style="--c:var(--sim)"><label for="outB">Similar (তৈরি প্রম্পট)</label><textarea id="outB"></textarea><button data-copy="outB">Similar কপি করুন</button> <button data-re="outB">↻ আরো ভালো করে</button></section>
 </div>
-<p>ফাইলের নাম: <b id="name"></b></p>
-<div class="row"><button id="all">দুটো একসাথে কপি করুন</button><button id="clear">এই বিষয়ের লেখা মুছুন</button></div>
-<button id="dl" class="fill">.txt ডাউনলোড করুন</button>
+<button id="dlout" class="fill" style="width:100%;padding:14px">তৈরি প্রম্পট .txt ডাউনলোড করুন</button>
+<p style="text-align:center;margin-top:14px"><a class="live" style="display:inline-block" href="https://tariqulislam4015.github.io/prompt-bv-maker/" target="_blank" rel="noopener">● LIVE সাইট দেখুন</a></p>
+</div>
 <p id="msg" role="status"></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const sync=()=>{if($("p-mcq"))fillParts($("same").value,$("similar").value)};
 const rel=["Islam and Moral Education","Hindu Religion and Moral Education","Buddhist Religion Studies","Christian Religion Studies"];
 const junior=["Bangla","Bangla 1st Paper","Bangla 2nd Paper","English","English 1st Paper","English 2nd Paper","Mathematics","Science","BGS","ICT",...rel,"Agriculture Studies","Home Science","Work and Life Oriented Education","Physical Education and Health","Arts and Crafts"];
 const data={"Class 5":["Bangla","English","Mathematics","Science","BGS",...rel],"Class 6":junior,"Class 7":junior,"Class 8":junior,
 "Class 9-10":["Accounting","Agriculture Studies","BGS","Bangla","Bangla 1st Paper","Bangla 2nd Paper","Biology",rel[2],"Business Entrepreneurship","Chemistry",rel[3],"Civics and Citizenship","Economics","English","English 1st Paper","English 2nd Paper","Finance and Banking","Geography and Environment","Higher Mathematics",rel[1],"History of Bangladesh and World Civilization","Home Science","ICT",rel[0],"Mathematics","Physics","Science","Physical Education and Health","Career Education"]};
+const two=a=>a.flatMap(x=>[x+" 1st Paper",x+" 2nd Paper"]);
+data["Class 11-12"]=[...two(["Bangla","English"]),"ICT",...two(["Physics","Chemistry","Biology","Higher Mathematics","Statistics","Accounting","Business Organization and Management","Finance, Banking and Insurance","Production Management and Marketing","Economics","Civics and Good Governance","History","Islamic History and Culture","Logic","Sociology","Social Work","Geography","Islamic Studies","Psychology","Agriculture Studies","Home Science"])];
+data["Engineering Admission"]=["Physics","Chemistry","Higher Mathematics","English"];
+data["Varsity Ka Admission"]=["Physics","Chemistry","Higher Mathematics","Biology","Bangla","English"];
+data["Varsity Kha Admission"]=["Bangla","English","General Knowledge","Bangladesh Affairs","International Affairs"];
 const old={"BGS":"Bangladesh and Global Studies","Buddhist Religion Studies":"Buddhist Religion and Moral Education","Christian Religion Studies":"Christian Religion and Moral Education"};
 const mem={};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))||mem[k]}catch(e){return mem[k]}},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -106,8 +119,8 @@ const fill=(el,list)=>el.replaceChildren(...list.map(x=>new Option(x)));
 const key=()=>"bv:"+$("cls").value+":"+$("sub").value;
 const fileName=()=>`${$("cls").value} ${$("sub").value} Prompt BV.txt`;
 const say=t=>$("msg").textContent=t;
-function load(){if($("gcls")){fill($("gcls"),Object.keys(data));$("gcls").value=$("cls").value;fill($("gsub"),data[$("cls").value]);$("gsub").value=$("sub").value}const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";$("name").textContent=fileName();say("")}
-const save=()=>store.set(key(),{a:$("same").value,b:$("similar").value});
+function load(){if($("outA")){$("outA").value=$("outB").value="";$("by").textContent="তৈরি প্রম্পট এখানে আসবে"}if($("gcls")){fill($("gcls"),Object.keys(data));$("gcls").value=$("cls").value;fill($("gsub"),data[$("cls").value]);$("gsub").value=$("sub").value}const v=store.get(key())||store.get("bv:"+$("cls").value+":"+old[$("sub").value])||{};$("same").value=v.a||"";$("similar").value=v.b||"";$("src").value="";$("file").value="";sync();$("name").textContent=fileName();say("")}
+const save=()=>{store.set(key(),{a:$("same").value,b:$("similar").value});sync()};
 function split(){
   const out={same:[],similar:[]};let cur="same",found=false;
   for(const line of $("src").value.split(/\r?\n/)){
@@ -145,8 +158,8 @@ function meta(){
   const goal=$("goal").value==="better"
     ?"Rewrite each prompt so it is clearly better: state the role, context, task, rules, output format and a quality checklist. Keep the original intent."
     :"Write a parallel version of each prompt: same purpose, structure, difficulty and output format, but with fresh wording and examples.";
-  const src=parts.map(([id,t])=>`=== ${t} ===\n${$(id).value.trim()||`(empty: write a new ${t} prompt. SAME reproduces a source question set exactly in type and pattern; SIMILAR creates new questions of the same type and difficulty.)`}`).join("\n\n");
-  return `You are an expert prompt engineer for the Bangladesh NCTB curriculum (Bangla Version).\nClass: ${c}\nSubject: ${j}\n\nTask: ${goal}\nThe prompts must produce output in ${$("lang").value}. Follow NCTB syllabus and terminology for this class and subject.\n${$("extra").value.trim()?"Extra instructions: "+$("extra").value.trim()+"\n":""}Return only the finished prompt(s), keeping the === SAME === / === SIMILAR === headings.\n\n${src}`;
+  const src=parts.map(([id,t])=>`=== ${t} ===\n${($("part").value==="all"?$(id).value.trim():$("p-"+$("part").value).value.trim())||`(empty: write a new ${t} prompt. SAME reproduces a source question set exactly in type and pattern; SIMILAR creates new questions of the same type and difficulty.)`}`).join("\n\n");
+  return `You are an expert prompt engineer for the Bangladesh NCTB curriculum (Bangla Version).\nClass: ${c}\nSubject: ${j}\n\nTask: ${goal}\nThe prompts must produce output in ${$("lang").value}. Follow NCTB syllabus and terminology for this class and subject.\n${$("extra").value.trim()?"Extra instructions: "+$("extra").value.trim()+"\n":""}${partRule()}Return only the finished prompt(s), keeping the === SAME === / === SIMILAR === headings.\n\n${src}`;
 }
 const AI={
  gpt:{name:"ChatGPT",model:"gpt-6.2-sol",keys:"https://platform.openai.com/api-keys",
@@ -170,31 +183,91 @@ for(const [id,a] of Object.entries(AI)){
 }
 const status=t=>$("status").textContent=t;
 $("gcls").onchange=()=>fill($("gsub"),data[$("gcls").value]);
-$("copyout").onclick=()=>copy($("out").value);
-document.querySelectorAll(".gen").forEach(b=>b.onclick=async()=>{
-  const id=b.dataset.ai,a=AI[id],k=$("k-"+id).value.trim(),m=$("m-"+id).value.trim()||a.model;
-  if(!k){document.querySelector("details").open=true;$("k-"+id).focus();return status(a.name+" এর API key দিন।")}
-  const btns=document.querySelectorAll(".gen");btns.forEach(x=>x.disabled=true);
-  $("out").value="";$("by").textContent="তৈরি হচ্ছে...";status(a.name+" কাজ করছে, একটু অপেক্ষা করুন...");
-  try{
-    const r=await fetch(a.url(m),{method:"POST",headers:{"Content-Type":"application/json",...a.head(k)},body:JSON.stringify(a.body(m,meta()))});
-    const d=await r.json();
-    if(!r.ok)throw new Error(d.error?.message||r.status);
-    const out=a.text(d);if(!out)throw new Error("কোনো উত্তর আসেনি");
-    $("out").value=out;$("by").textContent=`Prompted by ${a.name} (${m})`;status("প্রম্পট তৈরি হয়েছে।");
-  }catch(e){$("by").textContent="তৈরি হয়নি";status("সমস্যা: "+e.message)}
-  btns.forEach(x=>x.disabled=false);
+let outName="",lastAI="";
+const N=x=>x.normalize("NFC");
+const PARTS=[["mcq","MCQ","(mcq|বহুনির্বাচনি|বহুনির্বাচনী)"],["ka","(ক) জ্ঞানমূলক","(ক|জ্ঞানমূলক|ক জ্ঞানমূলক)"],["kha","(খ) অনুধাবনমূলক","(খ|অনুধাবনমূলক|অনুধাবন|খ অনুধাবনমূলক|খ অনুধাবন)"],["ga","(গ ও ঘ) প্রয়োগ ও উচ্চতর দক্ষতা","(গ|ঘ|গ ঘ|গ ও ঘ)?( ?প্রয়োগ)?( ও)?( ?উচ্চতর দক্ষতা)?"],["saq","SAQ / Written","(saq|written|saq written|written saq|সংক্ষিপ্ত|লিখিত)"]].map(([id,name,r])=>({id,name,re:new RegExp(N("^"+r+"( প্রশ্ন| অংশ| questions?| এর জন্য)?$"),"i")}));
+function getParts(text){
+  const o={};let cur=null;
+  for(const line of text.split(/\r?\n/)){
+    const t=N(line.replace(/[#*=\-\[\]():：|।.&,\/]+/g," ").replace(/\s+/g," ").trim());
+    const hit=t&&line.length<70&&PARTS.find(x=>x.re.test(t));
+    if(hit){cur=hit.id;o[cur]=o[cur]||[]}
+    else if(/^(same|similar|cq|সৃজনশীল)( prompt| প্রশ্ন)?$/i.test(t))cur=null;
+    else if(cur)o[cur].push(line);
+  }
+  for(const k in o)o[k]=o[k].join("\n").trim();
+  return o;
+}
+function fillParts(a,b){
+  const x=getParts(a),y=getParts(b);
+  for(const {id} of PARTS)$("p-"+id).value=[x[id]&&"=== SAME ===\n"+x[id],y[id]&&"=== SIMILAR ===\n"+y[id]].filter(Boolean).join("\n\n");
+}
+for(const q of PARTS){
+  const d=document.createElement("section");d.className="box";d.style.setProperty("--c","var(--sim)");
+  d.innerHTML=`<label for="p-${q.id}">${q.name}</label><textarea id="p-${q.id}" style="min-height:130px"></textarea><button>কপি</button> <button>এই অংশ দিয়ে বানান</button>`;
+  $("parts").append(d);$("part").add(new Option(q.name,q.id));
+  const [c,use]=d.querySelectorAll("button");
+  c.onclick=()=>copy($("p-"+q.id).value);
+  use.onclick=()=>{$("part").value=q.id;$("part").scrollIntoView({behavior:"smooth",block:"center"});status(q.name+" বেছে নেওয়া হয়েছে। এবার একটি Prompt বোতাম চাপুন।")};
+}
+fillParts($("same").value,$("similar").value);
+function partRule(){
+  const p=$("part").value;
+  if(p!=="all")return `Write the prompt(s) ONLY for this question part: ${PARTS.find(x=>x.id===p).name}. (ক = knowledge, খ = comprehension, গ ও ঘ = application and higher order skills together.)\n`;
+  return "Inside each prompt, separate the question types under these exact headings, using only those that suit this class and subject: ## MCQ, ## ক, ## খ, ## গ-ঘ, ## SAQ. ক is knowledge, খ is comprehension, গ-ঘ is application and higher order skills together. Admission tests normally use MCQ and written (SAQ) only.\n";
+}
+
+$("dlout").onclick=()=>{
+  const x=$("outA").value.trim(),y=$("outB").value.trim();
+  if(!x&&!y)return status("আগে প্রম্পট তৈরি করুন।");
+  dlFile(outName||`${$("gcls").value} ${$("gsub").value} Prompt BV.txt`,[x&&"=== SAME ===\n"+x,y&&"=== SIMILAR ===\n"+y].filter(Boolean).join("\n\n")+"\n",status);
+};
+function show(text){
+  const o={same:[],similar:[]},only=$("which").value;let cur=only==="similar"?"similar":"same";
+  for(const line of text.split(/\r?\n/)){
+    const m=line.match(/^\s*[#*=\-\s]*(same|similar)(?:\s+prompt)?[\s*=\-#:]*$/i);
+    if(m)cur=m[1].toLowerCase();else o[cur].push(line);
+  }
+  $("outA").value=o.same.join("\n").trim();$("outB").value=o.similar.join("\n").trim();
+}
+async function ask(id,text){
+  const a=AI[id],k=$("k-"+id).value.trim(),m=$("m-"+id).value.trim()||a.model;
+  if(!k){document.querySelector("details").open=true;$("k-"+id).focus();throw new Error(a.name+" এর API key দিন।")}
+  const r=await fetch(a.url(m),{method:"POST",headers:{"Content-Type":"application/json",...a.head(k)},body:JSON.stringify(a.body(m,text))});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  const out=a.text(d);if(!out)throw new Error("কোনো উত্তর আসেনি");
+  lastAI=id;$("by").textContent=`Prompted by ${a.name} (${m})`;return out;
+}
+async function busy(job){
+  const b=document.querySelectorAll(".gen,[data-re]");b.forEach(x=>x.disabled=true);status("কাজ চলছে, একটু অপেক্ষা করুন...");
+  try{await job();status("প্রম্পট তৈরি হয়েছে।")}catch(e){status("সমস্যা: "+e.message)}
+  b.forEach(x=>x.disabled=false);
+}
+document.querySelectorAll(".gen").forEach(b=>b.onclick=()=>busy(async()=>{
+  const file=`${$("gcls").value} ${$("gsub").value} Prompt BV.txt`,out=await ask(b.dataset.ai,meta());
+  show(out);outName=file;
+  if($("part").value==="all")fillParts($("outA").value,$("outB").value);
+}));
+document.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>{
+  const box=$(b.dataset.re),kind=b.dataset.re==="outA"?"SAME":"SIMILAR";
+  if(!box.value.trim()||!lastAI)return status("আগে প্রম্পট তৈরি করুন।");
+  busy(async()=>{
+    const out=await ask(lastAI,`${meta()}\n\nA previous attempt at the ${kind} prompt was not good enough. Write a clearly better ${kind} prompt: fix vagueness, gaps and errors, tighten the rules and output format, and keep its question-part headings. Return only that one prompt.\n\nPREVIOUS ATTEMPT:\n${box.value}`);
+    box.value=out.replace(/^\s*=+\s*(SAME|SIMILAR)\s*=+\s*$/gim,"").trim();
+    if($("part").value==="all")fillParts($("outA").value,$("outB").value);
+  });
 });
-let downloads=null;
-const ready=window.claude?.use?window.claude.use("downloads").then(d=>downloads=d):null;
-$("dl").onclick=async()=>{
-  if(!$("same").value.trim()&&!$("similar").value.trim())return say("আগে অন্তত একটি প্রম্পট দিন।");
-  const filename=fileName(),data=combined();
+async function dlFile(filename,data,tell){
   try{
-    if(ready){await ready;if(!downloads)return say("এখানে ডাউনলোড চালু নেই। কপি বোতাম ব্যবহার করুন।");await downloads.save({filename,data})}
-    else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));a.download=filename;a.click();URL.revokeObjectURL(a.href)}
-    say("ডাউনলোড হয়েছে: "+filename);
-  }catch(e){say("ডাউনলোড সম্পন্ন হয়নি। আবার চেষ্টা করুন।")}
+    if(ready){await ready;if(!downloads)return tell("এখানে ডাউনলোড চালু নেই। কপি বোতাম ব্যবহার করুন।");await downloads.save({filename,data})}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+    tell("ডাউনলোড হয়েছে: "+filename);
+  }catch(e){tell("ডাউনলোড সম্পন্ন হয়নি। আবার চেষ্টা করুন।")}
+}
+$("dl").onclick=()=>{
+  if(!$("same").value.trim()&&!$("similar").value.trim())return say("আগে অন্তত একটি প্রম্পট দিন।");
+  dlFile(fileName(),combined(),say);
 };
 </script>
 </body>
