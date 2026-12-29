@@ -73,6 +73,7 @@ Similar:
 <div style="margin-top:14px"><p>ফাইলের নাম: <b id="name"></b></p>
 <div class="row"><button id="all">দুটো একসাথে কপি করুন</button><button id="clear">এই বিষয়ের লেখা মুছুন</button></div>
 <button id="dl" class="fill">.txt ডাউনলোড করুন</button>
+<p id="msg" role="status"></p>
 </div>
 <div class="panel" style="margin-top:14px"><h2>৩. AI দিয়ে প্রম্পট বানান</h2>
 <div class="row"><label>Class<select id="gcls"></select></label><label>Subject<select id="gsub"></select></label></div>
@@ -98,7 +99,7 @@ Similar:
 <button id="dlout" class="fill" style="width:100%;padding:14px">তৈরি প্রম্পট .txt ডাউনলোড করুন</button>
 <p style="text-align:center;margin-top:14px"><a class="live" style="display:inline-block" href="https://tariqulislam4015.github.io/prompt-bv-maker/" target="_blank" rel="noopener">● LIVE সাইট দেখুন</a></p>
 </div>
-<p id="msg" role="status"></p>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -258,6 +259,8 @@ document.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>{
     if($("part").value==="all")fillParts($("outA").value,$("outB").value);
   });
 });
+let downloads=null;
+const ready=window.claude?.use?window.claude.use("downloads").then(d=>downloads=d):null;
 async function dlFile(filename,data,tell){
   try{
     if(ready){await ready;if(!downloads)return tell("এখানে ডাউনলোড চালু নেই। কপি বোতাম ব্যবহার করুন।");await downloads.save({filename,data})}
